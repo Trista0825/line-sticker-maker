@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LINE 動態表情貼／貼圖 APNG 產生器</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-inner">
+    <div>
+      <h1>LINE 動態表情貼／貼圖 APNG 產生器</h1>
+      <p class="sub">上傳逐格 PNG → 自動縮放、合成 APNG、檢查規格 → 下載可直接上傳 Creators Market 的 ZIP。圖片只在你的瀏覽器裡處理，不會傳到任何伺服器。</p>
+    </div>
+    <div class="mode" role="tablist">
+      <button class="mode-btn" data-mode="emoji" role="tab">動態表情貼</button>
+      <button class="mode-btn" data-mode="sticker" role="tab">動態貼圖</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="panel spec" id="spec"></section>
+
+  <section class="panel toolbar">
+    <div class="tool-group">
+      <button class="btn primary" id="addItem">＋ 新增一張</button>
+      <label class="btn">
+        依檔名分組匯入
+        <input type="file" id="importFiles" accept="image/png,image/webp,image/jpeg" multiple hidden>
+      </label>
+      <label class="btn">
+        匯入資料夾（每個子資料夾＝一張）
+        <input type="file" id="importDir" webkitdirectory directory multiple hidden>
+      </label>
+      <button class="btn ghost" id="clearAll">全部清除</button>
+    </div>
+    <div class="tool-group">
+      <label class="field">單次播放
+        <select id="allSec"></select>
+      </label>
+      <label class="field">播放次數
+        <select id="allPlays"></select>
+      </label>
+      <button class="btn" id="applyAll">套用到全部</button>
+      <label class="check"><input type="checkbox" id="trim" checked> 自動裁掉透明邊</label>
+      <label class="check"><input type="checkbox" id="pixel"> 像素風（不平滑縮放）</label>
+      <label class="check"><input type="checkbox" id="darkBg"> 深色預覽背景</label>
+    </div>
+    <p class="hint">「依檔名分組」：例如 <code>01_1.png、01_2.png…、02_1.png…</code> 會分成第 01、02 張。資料夾匯入時，每個子資料夾裡的 PNG 依檔名排序成一張的逐格動畫。</p>
+  </section>
+
+  <section id="items" class="items"></section>
+  <div id="empty" class="empty">還沒有任何一張。按「＋ 新增一張」，或把一組逐格 PNG 拖到這裡。</div>
+
+  <section class="panel extras">
+    <div class="extra" id="tabBox">
+      <h3>聊天室標籤圖片 <span class="dim">tab.png・96×74</span></h3>
+      <div class="extra-row">
+        <div class="extra-preview checker"><img id="tabImg" alt=""></div>
+        <div>
+          <label class="field">來源
+            <select id="tabSource"></select>
+          </label>
+          <label class="btn small">上傳自訂圖
+            <input type="file" id="tabUpload" accept="image/png,image/webp,image/jpeg" hidden>
+          </label>
+          <p class="dim small-text">預設取用所選那張的第 1 格。播放符號 LINE 會自動加上，不用自己畫。</p>
+        </div>
+      </div>
+    </div>
+    <div class="extra" id="mainBox">
+      <h3>主要圖片 <span class="dim">main.png・240×240 APNG</span></h3>
+      <div class="extra-row">
+        <div class="extra-preview checker"><img id="mainImg" alt=""></div>
+        <div>
+          <label class="field">使用第幾張
+            <select id="mainSource"></select>
+          </label>
+          <p class="dim small-text" id="mainStatus"></p>
+        </div>
+      </div>
+    </div>
+    <div class="extra" id="emojiMainNote">
+      <h3>主要圖片</h3>
+      <p class="dim">動態表情貼不用另外做主要圖片，上傳 ZIP 後在 Creators Market 選 4 個表情貼當主要圖片即可。</p>
+    </div>
+  </section>
+
+  <section class="panel download">
+    <div id="summary" class="summary"></div>
+    <button class="btn primary big" id="download">下載 ZIP</button>
+  </section>
+
+  <footer class="foot dim">
+    規格依 LINE Creators Market 製作準則：每張 5～20 格、單次播放 1～4 整秒、播放 1～4 次且總長不超過 4 秒、去背透明。上架前仍請以
+    <a href="https://creator.line.me/zh-hant/guideline/animationemoji/" target="_blank" rel="noopener">官方準則</a>
+    為準。
+  </footer>
+</main>
+
+<template id="itemTpl">
+  <article class="card">
+    <header class="card-head">
+      <span class="num"></span>
+      <span class="status"></span>
+      <span class="card-actions">
+        <button class="icon" data-act="up" title="往前移">↑</button>
+        <button class="icon" data-act="down" title="往後移">↓</button>
+        <button class="icon" data-act="del" title="刪除這張">✕</button>
+      </span>
+    </header>
+    <div class="card-body">
+      <div class="preview checker" title="點一下重播">
+        <img alt="">
+        <span class="preview-empty">預覽</span>
+      </div>
+      <div class="card-side">
+        <div class="row">
+          <label class="field">單次 <select data-k="sec"></select></label>
+          <label class="field">次數 <select data-k="plays"></select></label>
+        </div>
+        <div class="meta dim"></div>
+        <label class="btn small">加入畫格
+          <input type="file" accept="image/png,image/webp,image/jpeg" multiple hidden data-k="files">
+        </label>
+      </div>
+    </div>
+    <div class="frames drop"></div>
+    <ul class="msgs"></ul>
+  </article>
+</template>
+
+<script src="lib/pako.min.js"></script>
+<script src="lib/UPNG.js"></script>
+<script src="lib/jszip.min.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
